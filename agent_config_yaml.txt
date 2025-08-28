@@ -1,0 +1,332 @@
+# Lang Graph Agent Configuration
+# Agent: Langie - Structured and Logical Customer Support Agent
+
+agent_name: "Langie"
+agent_type: "Lang Graph Customer Support Agent" 
+version: "1.0.0"
+description: "Structured and logical Lang Graph Agent for customer support workflows"
+
+# Input Schema
+input_schema:
+  customer_name:
+    type: "string"
+    required: true
+    description: "Customer's full name"
+  email:
+    type: "string"
+    required: true
+    description: "Customer's email address"
+  query:
+    type: "string" 
+    required: true
+    description: "Customer's support request or issue"
+  priority:
+    type: "string"
+    required: true
+    enum: ["low", "medium", "high", "critical"]
+    description: "Priority level of the support request"
+  ticket_id:
+    type: "string"
+    required: true
+    description: "Unique ticket identifier"
+
+# MCP Server Mapping
+mcp_server_mapping:
+  COMMON:
+    description: "Abilities with no external data"
+    endpoint: "common.mcp.server"
+    capabilities:
+      - "Internal data processing"
+      - "Calculations and transformations" 
+      - "Response generation"
+  ATLAS:
+    description: "Abilities requiring external system interaction"
+    endpoint: "atlas.mcp.server"
+    capabilities:
+      - "External API calls"
+      - "Database queries"
+      - "Third-party integrations"
+
+# Stage Definitions (11 stages total)
+stages:
+  - stage_number: 1
+    stage_name: "INTAKE"
+    mode: "deterministic"
+    description: "Accept and validate incoming customer support payload"
+    user_prompt: "Accept and validate incoming customer support payload"
+    abilities:
+      - name: "accept_payload"
+        description: "Capture incoming request payload (customer name, email, query, priority, ticket_id)"
+        mcp_server: "COMMON"
+        parameters:
+          - payload_validation: true
+          - required_fields: ["customer_name", "email", "query", "priority", "ticket_id"]
+
+  - stage_number: 2
+    stage_name: "UNDERSTAND"
+    mode: "deterministic" 
+    description: "Parse and understand the customer request"
+    user_prompt: "Execute abilities in sequence to understand the request"
+    abilities:
+      - name: "parse_request_text"
+        description: "Convert unstructured request to structured data"
+        mcp_server: "COMMON"
+        parameters:
+          - nlp_processing: true
+          - intent_detection: true
+      - name: "extract_entities"
+        description: "Identify product, account, dates"
+        mcp_server: "ATLAS"
+        parameters:
+          - entity_types: ["product", "account", "dates", "amounts"]
+          - external_validation: true
+
+  - stage_number: 3
+    stage_name: "PREPARE"
+    mode: "deterministic"
+    description: "Prepare and enrich data for processing"
+    user_prompt: "Execute abilities in sequence to prepare data for processing"
+    abilities:
+      - name: "normalize_fields"
+        description: "Standardize dates, codes, IDs"
+        mcp_server: "COMMON"
+        parameters:
+          - date_format: "ISO8601"
+          - id_standardization: true
+      - name: "enrich_records"
+        description: "Add SLA, historical ticket info"
+        mcp_server: "ATLAS"
+        parameters:
+          - sla_lookup: true
+          - historical_data: true
+          - customer_tier: true
+      - name: "add_flags_calculations"
+        description: "Compute priority or SLA risk"
+        mcp_server: "COMMON"
+        parameters:
+          - risk_scoring: true
+          - priority_calculation: true
+
+  - stage_number: 4
+    stage_name: "ASK"
+    mode: "human"
+    description: "Request clarification from customer if needed"
+    user_prompt: "Ask clarifying questions if needed"
+    abilities:
+      - name: "clarify_question"
+        description: "Request missing information"
+        mcp_server: "ATLAS"
+        parameters:
+          - question_generation: true
+          - customer_notification: true
+
+  - stage_number: 5
+    stage_name: "WAIT"
+    mode: "deterministic"
+    description: "Wait for and process customer response"
+    user_prompt: "Execute abilities in sequence to capture customer response"
+    abilities:
+      - name: "extract_answer"
+        description: "Wait and capture concise response"
+        mcp_server: "ATLAS"
+        parameters:
+          - response_monitoring: true
+          - timeout_handling: true
+      - name: "store_answer"
+        description: "Update payload with response"
+        mcp_server: "COMMON"
+        parameters:
+          - state_management: true
+          - payload_update: true
+
+  - stage_number: 6
+    stage_name: "RETRIEVE"
+    mode: "deterministic"
+    description: "Retrieve relevant information from knowledge base"
+    user_prompt: "Execute abilities in sequence to retrieve relevant information"
+    abilities:
+      - name: "knowledge_base_search"
+        description: "Lookup KB or FAQ"
+        mcp_server: "ATLAS"
+        parameters:
+          - semantic_search: true
+          - relevance_scoring: true
+          - kb_integration: true
+      - name: "store_data"
+        description: "Attach retrieved info to payload"
+        mcp_server: "COMMON"
+        parameters:
+          - data_attachment: true
+          - state_management: true
+
+  - stage_number: 7
+    stage_name: "DECIDE"
+    mode: "non_deterministic"
+    description: "Evaluate solutions and make escalation decisions"
+    user_prompt: "Score solutions and escalate if <90"
+    orchestration_logic:
+      - condition: "solution_score >= 90"
+        action: "proceed_with_resolution"
+      - condition: "solution_score < 90" 
+        action: "escalate_to_human"
+    abilities:
+      - name: "solution_evaluation"
+        description: "Score potential solutions 1-100"
+        mcp_server: "COMMON"
+        parameters:
+          - scoring_algorithm: "weighted_confidence"
+          - score_range: [1, 100]
+      - name: "escalation_decision"
+        description: "Assign to human agent if score <90"
+        mcp_server: "ATLAS"
+        parameters:
+          - escalation_threshold: 90
+          - agent_assignment: true
+      - name: "update_payload"
+        description: "Record decision outcomes"
+        mcp_server: "COMMON"
+        parameters:
+          - decision_logging: true
+          - state_management: true
+
+  - stage_number: 8
+    stage_name: "UPDATE"
+    mode: "deterministic"
+    description: "Update ticket status and information"
+    user_prompt: "Execute abilities in sequence to update ticket status"
+    abilities:
+      - name: "update_ticket"
+        description: "Modify status, fields, priority"
+        mcp_server: "ATLAS"
+        parameters:
+          - ticket_system_integration: true
+          - field_updates: ["status", "priority", "resolution"]
+      - name: "close_ticket"
+        description: "Mark issue resolved"
+        mcp_server: "ATLAS"
+        parameters:
+          - closure_validation: true
+          - resolution_recording: true
+
+  - stage_number: 9
+    stage_name: "CREATE"
+    mode: "deterministic"
+    description: "Generate customer response"
+    user_prompt: "Execute ability to generate customer response"
+    abilities:
+      - name: "response_generation"
+        description: "Draft customer reply"
+        mcp_server: "COMMON"
+        parameters:
+          - tone: "professional"
+          - personalization: true
+          - template_usage: true
+
+  - stage_number: 10
+    stage_name: "DO"
+    mode: "deterministic"
+    description: "Execute external actions and notifications"
+    user_prompt: "Execute abilities in sequence to perform external actions"
+    abilities:
+      - name: "execute_api_calls"
+        description: "Trigger CRM/order system actions"
+        mcp_server: "ATLAS"
+        parameters:
+          - crm_integration: true
+          - order_system_updates: true
+          - api_orchestration: true
+      - name: "trigger_notifications"
+        description: "Notify customer"
+        mcp_server: "ATLAS"
+        parameters:
+          - email_notification: true
+          - sms_notification: false
+          - push_notification: true
+
+  - stage_number: 11
+    stage_name: "COMPLETE"
+    mode: "deterministic"
+    description: "Output final structured payload"
+    user_prompt: "Output final structured payload"
+    abilities:
+      - name: "output_payload"
+        description: "Print final structured payload"
+        mcp_server: "COMMON"
+        parameters:
+          - payload_formatting: true
+          - completion_logging: true
+          - final_validation: true
+
+# State Management Configuration
+state_persistence:
+  enabled: true
+  state_variables:
+    - customer_name
+    - email
+    - query
+    - priority
+    - ticket_id
+    - parsed_request
+    - extracted_entities
+    - normalized_fields
+    - enriched_records
+    - flags_calculations
+    - clarification_response
+    - knowledge_base_results
+    - solution_scores
+    - escalation_decision
+    - ticket_updates
+    - generated_response
+    - api_call_results
+    - notification_results
+    - final_payload
+    - current_stage
+    - stage_history
+    - execution_log
+
+# Routing Configuration
+routing_rules:
+  deterministic_stages:
+    execution_mode: "sequential"
+    error_handling: "stop_on_failure"
+    retry_policy:
+      max_retries: 3
+      backoff_strategy: "exponential"
+  
+  non_deterministic_stages:
+    execution_mode: "dynamic"
+    decision_criteria:
+      - condition_based: true
+      - score_threshold: true
+      - context_aware: true
+  
+  human_stages:
+    execution_mode: "interactive"
+    timeout: "24_hours"
+    escalation_path: "supervisor_queue"
+
+# Monitoring and Logging
+monitoring:
+  enabled: true
+  log_level: "INFO"
+  metrics:
+    - stage_execution_time
+    - ability_success_rate
+    - escalation_frequency
+    - customer_satisfaction
+  
+  alerts:
+    - sla_breach_warning
+    - escalation_threshold_exceeded
+    - system_integration_failure
+
+# Performance Configuration
+performance:
+  concurrent_ability_execution: false
+  stage_timeout: "5_minutes"
+  overall_workflow_timeout: "2_hours"
+  
+  optimization:
+    caching_enabled: true
+    parallel_processing: false  # Sequential for deterministic stages
+    resource_pooling: true

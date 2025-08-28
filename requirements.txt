@@ -1,0 +1,22 @@
+# LangGraph Customer Support Agent Dependencies
+# Core Python packages for the agent implementation
+
+# Data handling and typing
+dataclasses-json>=0.6.0
+
+# Testing framework (optional - for running tests)
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+
+# Development dependencies (optional)
+black>=23.0.0
+flake8>=6.0.0
+
+# Note: All other dependencies are part of Python standard library:
+# - json (built-in)
+# - typing (built-in)
+# - datetime (built-in) 
+# - enum (built-in)
+# - logging (built-in)
+# - dataclasses (built-in in Python 3.7+)
+# - asyncio (built-in)
